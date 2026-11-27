@@ -17,10 +17,11 @@ import {
   RefreshCw,
   Search,
   Filter,
-  RotateCcw
+  RotateCcw,
+  X
 } from 'lucide-react';
 import { getCurrentPeriodInfo } from '../utils/dateUtils';
-import { calculateWeeklyOrderSummary, getStockStatus } from '../utils/inventarioUtils';
+import { calculateWeeklyOrderSummary, getStockStatus, modelToSlug } from '../utils/inventarioUtils';
 
 export default function BrandeoSolicitudesView({
   inventario = [],
@@ -29,11 +30,60 @@ export default function BrandeoSolicitudesView({
   onRecibirSolicitud,
   onDeleteSolicitud,
   onResetSolicitudes,
+  onAddNewModel,
+  onDeleteModel,
   currentUser,
   activeBrander = '',
   theme
 }) {
   const isMaster = (currentUser?.rol || '').toLowerCase() === 'master';
+  const isAdmin = (currentUser?.rol || '').toLowerCase() === 'admin';
+  const isAdminOrMaster = isMaster || isAdmin;
+
+  // New Model Modal state
+  const [showNewModelModal, setShowNewModelModal] = useState(false);
+  const [newModelName, setNewModelName] = useState('');
+  const [newModelDesc, setNewModelDesc] = useState('Kit de vinilos para restauración y alistamiento');
+  const [newModelStock, setNewModelStock] = useState('0');
+  const [newModelMinimo, setNewModelMinimo] = useState('3');
+  const [newModelInitialCartQty, setNewModelInitialCartQty] = useState('0');
+
+  // Handle creating a new brandeo model
+  const handleCreateNewModel = async (e) => {
+    e.preventDefault();
+    if (!newModelName.trim()) return;
+    if (!onAddNewModel) return;
+
+    try {
+      const slug = modelToSlug(newModelName);
+      const initialStock = Math.max(0, parseInt(newModelStock, 10) || 0);
+      const cartQty = Math.max(0, parseInt(newModelInitialCartQty, 10) || 0);
+
+      await onAddNewModel({
+        id: slug,
+        modelo: newModelName.trim(),
+        descripcion: newModelDesc.trim() || 'Kit de vinilos para restauración y alistamiento',
+        disponibles: initialStock,
+        minimoAlerta: Math.max(1, parseInt(newModelMinimo, 10) || 3)
+      });
+
+      if (cartQty > 0) {
+        setCart(prev => ({
+          ...prev,
+          [slug]: cartQty
+        }));
+      }
+
+      setNewModelName('');
+      setNewModelDesc('Kit de vinilos para restauración y alistamiento');
+      setNewModelStock('0');
+      setNewModelMinimo('3');
+      setNewModelInitialCartQty('0');
+      setShowNewModelModal(false);
+    } catch (err) {
+      console.error('Error creando nuevo modelo en solicitudes:', err);
+    }
+  };
   // Cart state: map of modelId -> quantity
   const [cart, setCart] = useState({});
   const [solicitante, setSolicitante] = useState(activeBrander || localStorage.getItem('last_brander_name') || '');
@@ -208,14 +258,41 @@ export default function BrandeoSolicitudesView({
         
         {/* Left Column: Modelos y Selector de Cantidades (Tipo Carrito de Compras) */}
         <div className="card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
             <h2 style={{ fontSize: '1.1rem', fontWeight: '800', margin: 0, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Layers size={18} color="var(--primary)" />
               <span>Seleccionar Cantidades por Modelo</span>
             </h2>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-              {inventario.length} modelos disponibles
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                {inventario.length} modelos disponibles
+              </span>
+              {isAdminOrMaster && onAddNewModel && (
+                <button
+                  type="button"
+                  onClick={() => setShowNewModelModal(true)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    backgroundColor: '#8b5cf6',
+                    color: '#ffffff',
+                    border: 'none',
+                    fontSize: '0.78rem',
+                    fontWeight: '800',
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 6px rgba(139, 92, 246, 0.35)',
+                    transition: 'all 0.15s ease'
+                  }}
+                  title="Agregar un nuevo tipo de brandeo al catálogo para solicitar y descontar"
+                >
+                  <Plus size={14} strokeWidth={3} />
+                  <span>+ Nuevo Tipo de Brandeo</span>
+                </button>
+              )}
+            </div>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -240,25 +317,52 @@ export default function BrandeoSolicitudesView({
                   }}
                 >
                   {/* Model info */}
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '0.95rem', fontWeight: '800', color: 'var(--text-main)' }}>
-                        {item.modelo}
-                      </span>
-                      <span style={{
-                        fontSize: '0.7rem',
-                        fontWeight: '700',
-                        padding: '1px 6px',
-                        borderRadius: '6px',
-                        backgroundColor: status.bg,
-                        color: status.color
-                      }}>
-                        Stock actual: {item.disponibles}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '0.95rem', fontWeight: '800', color: 'var(--text-main)' }}>
+                          {item.modelo}
+                        </span>
+                        <span style={{
+                          fontSize: '0.7rem',
+                          fontWeight: '700',
+                          padding: '1px 6px',
+                          borderRadius: '6px',
+                          backgroundColor: status.bg,
+                          color: status.color
+                        }}>
+                          Stock actual: {item.disponibles}
+                        </span>
+                      </div>
+                      <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                        {item.descripcion || 'Kit de vinilos para restauración y alistamiento'}
                       </span>
                     </div>
-                    <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                      Kit de vinilos para restauración y alistamiento
-                    </span>
+
+                    {isAdminOrMaster && onDeleteModel && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteModel(item.id, item.modelo)}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--text-muted)',
+                          cursor: 'pointer',
+                          padding: '4px',
+                          borderRadius: '6px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          opacity: 0.5,
+                          transition: 'all 0.15s ease'
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.color = 'var(--danger)'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.5'; e.currentTarget.style.color = 'var(--text-muted)'; }}
+                        title={`Eliminar tipo de brandeo "${item.modelo}" del catálogo`}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
                   </div>
 
                   {/* Quantity Stepper & Presets */}
@@ -939,6 +1043,173 @@ export default function BrandeoSolicitudesView({
           </div>
         )}
       </div>
+
+      {/* Modal para Agregar Nuevo Tipo de Brandeo (Admin / Master) */}
+      {showNewModelModal && (
+        <div className="modal-overlay" onClick={() => setShowNewModelModal(false)} style={{ zIndex: 1050 }}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px', width: '92%' }}>
+            <div style={{
+              padding: '16px 20px',
+              borderBottom: '1px solid var(--border-color)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              backgroundColor: 'var(--primary-light)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '8px',
+                  backgroundColor: '#8b5cf6',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#ffffff'
+                }}>
+                  <Plus size={18} strokeWidth={3} />
+                </div>
+                <h3 style={{ fontSize: '1.05rem', fontWeight: '800', margin: 0, color: 'var(--text-main)' }}>
+                  Nuevo Tipo de Brandeo
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowNewModelModal(false)}
+                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateNewModel}>
+              <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '700', color: 'var(--text-main)', marginBottom: '6px' }}>
+                    Nombre del Modelo / Tipo de Brandeo: *
+                  </label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="Ej: Canto Touch, Sinfonia, Mini Snack, Krea..."
+                    value={newModelName}
+                    onChange={(e) => setNewModelName(e.target.value)}
+                    required
+                    autoFocus
+                  />
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '4px', display: 'block' }}>
+                    Aparecerá en el carrito de pedidos y en las opciones de descuento para los brandeadores.
+                  </span>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '700', color: 'var(--text-main)', marginBottom: '6px' }}>
+                    Descripción (Opcional):
+                  </label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="Ej: Kit de vinilos para restauración y alistamiento"
+                    value={newModelDesc}
+                    onChange={(e) => setNewModelDesc(e.target.value)}
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: 'var(--text-main)', marginBottom: '6px' }}>
+                      Stock actual en taller:
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      className="form-control"
+                      value={newModelStock}
+                      onChange={(e) => setNewModelStock(e.target.value)}
+                    />
+                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                      Kits disponibles hoy
+                    </span>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: 'var(--text-main)', marginBottom: '6px' }}>
+                      Mínimo de alerta:
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      className="form-control"
+                      value={newModelMinimo}
+                      onChange={(e) => setNewModelMinimo(e.target.value)}
+                    />
+                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                      Avisa cuando baje de esto
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '700', color: 'var(--text-main)', marginBottom: '6px' }}>
+                    Agregar de una vez al pedido actual:
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="0"
+                    className="form-control"
+                    value={newModelInitialCartQty}
+                    onChange={(e) => setNewModelInitialCartQty(e.target.value)}
+                  />
+                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                    Cantidad de kits que deseas sumar al carrito de inmediato
+                  </span>
+                </div>
+              </div>
+
+              <div style={{
+                padding: '14px 20px',
+                borderTop: '1px solid var(--border-color)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: '10px',
+                backgroundColor: 'var(--bg-surface)'
+              }}>
+                <button
+                  type="button"
+                  onClick={() => setShowNewModelModal(false)}
+                  className="btn btn-outline"
+                  style={{ height: '36px', fontSize: '0.82rem' }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    height: '36px',
+                    padding: '0 16px',
+                    backgroundColor: '#8b5cf6',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '8px',
+                    fontSize: '0.84rem',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    boxShadow: '0 2px 8px rgba(139, 92, 246, 0.4)'
+                  }}
+                >
+                  <CheckCircle2 size={16} />
+                  <span>Guardar Tipo de Brandeo</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
     </div>
   );

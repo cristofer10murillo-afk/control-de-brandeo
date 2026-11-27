@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { X, Sparkles, Check, User, MessageSquare, AlertCircle, Package, AlertTriangle } from 'lucide-react';
-import { findMatchingModel } from '../utils/inventarioUtils';
+import { X, Sparkles, Check, User, MessageSquare, AlertCircle, Package, AlertTriangle, Plus } from 'lucide-react';
+import { findMatchingModel, modelToSlug } from '../utils/inventarioUtils';
 
 export default function ConfirmBrandeoModal({
   equipo,
   inventario = [],
   defaultBrander = '',
+  onAddNewModel,
   onClose,
   onConfirm
 }) {
@@ -15,6 +16,36 @@ export default function ConfirmBrandeoModal({
   );
   const [selectedModelId, setSelectedModelId] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showQuickAddModel, setShowQuickAddModel] = useState(false);
+  const [quickNewModelName, setQuickNewModelName] = useState('');
+  const [isCreatingQuick, setIsCreatingQuick] = useState(false);
+
+  // Quick create new brandeo model on the fly
+  const handleQuickCreateModel = async () => {
+    if (!quickNewModelName.trim()) return;
+    if (!onAddNewModel) return;
+
+    try {
+      setIsCreatingQuick(true);
+      const name = quickNewModelName.trim();
+      const slug = modelToSlug(name);
+      await onAddNewModel({
+        id: slug,
+        modelo: name,
+        descripcion: 'Kit de vinilos para restauración y alistamiento',
+        disponibles: 1, // Se inicializa en 1 para que al descontar 1 quede en 0
+        minimoAlerta: 3,
+        totalConsumidos: 0
+      });
+      setSelectedModelId(slug);
+      setQuickNewModelName('');
+      setShowQuickAddModel(false);
+    } catch (e) {
+      console.error('Error al agregar modelo rápido:', e);
+    } finally {
+      setIsCreatingQuick(false);
+    }
+  };
 
   // Pre-select matching model on mount / equipo change
   useEffect(() => {
@@ -174,6 +205,77 @@ export default function ConfirmBrandeoModal({
                     </option>
                   ))}
                 </select>
+
+                {/* Quick Add Model on the fly */}
+                {onAddNewModel && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setShowQuickAddModel(!showQuickAddModel)}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--primary)',
+                        fontSize: '0.78rem',
+                        fontWeight: '700',
+                        cursor: 'pointer',
+                        padding: '2px 0',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px'
+                      }}
+                    >
+                      <Plus size={13} strokeWidth={3} />
+                      <span>{showQuickAddModel ? 'Ocultar' : '¿Usaste otro tipo de brandeo no listado? Agrégalo aquí'}</span>
+                    </button>
+
+                    {showQuickAddModel && (
+                      <div style={{
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        backgroundColor: 'var(--bg-surface)',
+                        border: '1px solid var(--border-color)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '8px',
+                        marginTop: '6px'
+                      }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: '800', color: 'var(--text-main)' }}>
+                          Registrar nuevo tipo de brandeo al instante:
+                        </span>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <input
+                            type="text"
+                            className="form-control"
+                            placeholder="Nombre del modelo (ej: Canto Touch)..."
+                            value={quickNewModelName}
+                            onChange={(e) => setQuickNewModelName(e.target.value)}
+                            style={{ fontSize: '0.82rem', height: '34px' }}
+                          />
+                          <button
+                            type="button"
+                            onClick={handleQuickCreateModel}
+                            disabled={!quickNewModelName.trim() || isCreatingQuick}
+                            style={{
+                              height: '34px',
+                              padding: '0 12px',
+                              backgroundColor: '#8b5cf6',
+                              color: '#ffffff',
+                              border: 'none',
+                              borderRadius: '6px',
+                              fontSize: '0.78rem',
+                              fontWeight: '800',
+                              cursor: quickNewModelName.trim() ? 'pointer' : 'not-allowed',
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            {isCreatingQuick ? 'Creando...' : 'Crear y Usar'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Stock Deduction Preview */}
                 {currentSelectedModel && (

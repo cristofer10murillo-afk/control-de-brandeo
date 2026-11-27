@@ -16,7 +16,7 @@ import UserManagementModal from './components/UserManagementModal';
 import PWAInstallPrompt from './components/PWAInstallPrompt';
 import { exportBrandeoToExcel } from './utils/exportUtils';
 import { createBrandeoRecord, getCurrentPeriodInfo } from './utils/dateUtils';
-import { DEFAULT_BRANDING_MODELS } from './utils/inventarioUtils';
+import { DEFAULT_BRANDING_MODELS, modelToSlug } from './utils/inventarioUtils';
 import { DEFAULT_USERS } from './utils/authUtils';
 import { AlertCircle, CheckCircle, Info } from 'lucide-react';
 
@@ -401,17 +401,36 @@ export default function App() {
 
       // 2. Descontar 1 unidad del inventario disponible
       let kitDescontado = null;
+      let itemInv = null;
       if (extraData.inventarioId) {
-        const itemInv = inventario.find(i => i.id === extraData.inventarioId);
-        if (itemInv) {
-          const nuevoSaldo = Math.max(0, (Number(itemInv.disponibles) || 0) - 1);
-          await updateDoc(doc(db, 'inventario_brandeo', itemInv.id), {
-            disponibles: nuevoSaldo,
-            totalConsumidos: increment(1),
-            updatedAt: Date.now()
-          });
-          kitDescontado = itemInv.modelo;
-        }
+        itemInv = inventario.find(i => i.id === extraData.inventarioId);
+      }
+      if (!itemInv && extraData.tipoBrandeoUsado) {
+        itemInv = inventario.find(i => (i.modelo || '').toLowerCase() === (extraData.tipoBrandeoUsado || '').toLowerCase());
+      }
+
+      if (itemInv) {
+        const nuevoSaldo = Math.max(0, (Number(itemInv.disponibles) || 0) - 1);
+        await updateDoc(doc(db, 'inventario_brandeo', itemInv.id), {
+          disponibles: nuevoSaldo,
+          totalConsumidos: increment(1),
+          updatedAt: Date.now()
+        });
+        kitDescontado = itemInv.modelo;
+      } else if (extraData.tipoBrandeoUsado) {
+        // Si el tipo de brandeo no existía previamente, se crea automáticamente en inventario
+        const newSlug = modelToSlug(extraData.tipoBrandeoUsado);
+        await setDoc(doc(db, 'inventario_brandeo', newSlug), {
+          id: newSlug,
+          modelo: extraData.tipoBrandeoUsado,
+          descripcion: 'Kit de vinilos para restauración y alistamiento',
+          disponibles: 0,
+          minimoAlerta: 3,
+          totalConsumidos: 1,
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        }, { merge: true });
+        kitDescontado = extraData.tipoBrandeoUsado;
       }
 
       setModalEquipo(null);
@@ -439,18 +458,48 @@ export default function App() {
     }
   };
 
-  // Add new machine model to inventory (Master / Admin only)
+  // Add new machine model to inventory (Master / Admin / Brandeador on the fly)
   const handleAddNewModel = async (newModelData) => {
     if (!db) return;
     try {
-      await setDoc(doc(db, 'inventario_brandeo', newModelData.id), {
-        ...newModelData,
+      const slug = newModelData.id || modelToSlug(newModelData.modelo);
+      const payload = {
+        id: slug,
+        modelo: newModelData.modelo.trim(),
+        descripcion: newModelData.descripcion || 'Kit de vinilos para restauración y alistamiento',
+        disponibles: Math.max(0, parseInt(newModelData.disponibles, 10) || 0),
+        minimoAlerta: Math.max(1, parseInt(newModelData.minimoAlerta, 10) || 3),
+        totalConsumidos: Number(newModelData.totalConsumidos) || 0,
+        createdAt: newModelData.createdAt || Date.now(),
         updatedAt: Date.now()
-      });
-      showToast(`Modelo "${newModelData.modelo}" registrado en inventario.`, 'success');
+      };
+      await setDoc(doc(db, 'inventario_brandeo', slug), payload, { merge: true });
+      showToast(`Tipo de brandeo "${newModelData.modelo}" registrado con éxito.`, 'success');
+      return payload;
     } catch (err) {
       console.error('Error adding new model:', err);
       showToast('Error al registrar nuevo modelo.', 'danger');
+      throw err;
+    }
+  };
+
+  // Delete a model from inventory (Master / Admin only)
+  const handleDeleteModel = async (id, modelName) => {
+    if (!db) return;
+    const role = (currentUser?.rol || '').toLowerCase();
+    if (role !== 'master' && role !== 'admin') {
+      showToast('Acceso denegado: Solo Admin y Master pueden eliminar tipos de brandeo.', 'danger');
+      return;
+    }
+    const confirmDel = window.confirm(`¿Estás seguro de eliminar el tipo de brandeo "${modelName || id}" del catálogo?`);
+    if (!confirmDel) return;
+
+    try {
+      await deleteDoc(doc(db, 'inventario_brandeo', id));
+      showToast(`Tipo de brandeo "${modelName || id}" eliminado del inventario.`, 'info');
+    } catch (err) {
+      console.error('Error eliminando modelo:', err);
+      showToast('Error al eliminar el modelo de brandeo.', 'danger');
     }
   };
 
@@ -799,6 +848,8 @@ export default function App() {
             onRecibirSolicitud={handleRecibirSolicitud}
             onDeleteSolicitud={handleDeleteSolicitud}
             onResetSolicitudes={handleResetSolicitudes}
+            onAddNewModel={handleAddNewModel}
+            onDeleteModel={handleDeleteModel}
             currentUser={currentUser}
             activeBrander={currentUser.nombre}
             theme={theme}
@@ -853,6 +904,7 @@ export default function App() {
           equipo={modalEquipo}
           inventario={inventario}
           defaultBrander={currentUser?.nombre || activeBrander}
+          onAddNewModel={handleAddNewModel}
           onClose={() => setModalEquipo(null)}
           onConfirm={handleConfirmBrandeo}
         />
