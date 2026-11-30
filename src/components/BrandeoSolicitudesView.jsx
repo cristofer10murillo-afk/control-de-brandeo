@@ -1054,7 +1054,8 @@ export default function BrandeoSolicitudesView({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              backgroundColor: 'var(--primary-light)'
+              backgroundColor: 'var(--primary-light)',
+              flexShrink: 0
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div style={{
@@ -1082,8 +1083,8 @@ export default function BrandeoSolicitudesView({
               </button>
             </div>
 
-            <form onSubmit={handleCreateNewModel}>
-              <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <form onSubmit={handleCreateNewModel} className="modal-form">
+              <div className="modal-body-scroll" style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '700', color: 'var(--text-main)', marginBottom: '6px' }}>
                     Nombre del Modelo / Tipo de Brandeo: *
@@ -1167,14 +1168,15 @@ export default function BrandeoSolicitudesView({
                 </div>
               </div>
 
-              <div style={{
-                padding: '14px 20px',
+              <div className="modal-footer-sticky" style={{
+                padding: '12px 20px',
                 borderTop: '1px solid var(--border-color)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'flex-end',
                 gap: '10px',
-                backgroundColor: 'var(--bg-surface)'
+                backgroundColor: 'var(--bg-surface)',
+                flexShrink: 0
               }}>
                 <button
                   type="button"

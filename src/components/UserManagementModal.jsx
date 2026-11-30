@@ -59,7 +59,8 @@ export default function UserManagementModal({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          backgroundColor: 'rgba(192, 132, 252, 0.12)'
+          backgroundColor: 'rgba(192, 132, 252, 0.12)',
+          flexShrink: 0
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div style={{
@@ -92,7 +93,7 @@ export default function UserManagementModal({
         </div>
 
         {/* Content */}
-        <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        <div className="modal-body-scroll" style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           
           {/* Header Action: Add User Toggle */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -291,12 +292,13 @@ export default function UserManagementModal({
         </div>
 
         {/* Footer */}
-        <div style={{
+        <div className="modal-footer-sticky" style={{
           padding: '12px 20px',
           borderTop: '1px solid var(--border-color)',
           display: 'flex',
           justifyContent: 'flex-end',
-          backgroundColor: 'var(--bg-surface)'
+          backgroundColor: 'var(--bg-surface)',
+          flexShrink: 0
         }}>
           <button
             type="button"

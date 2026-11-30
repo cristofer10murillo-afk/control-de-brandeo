@@ -68,7 +68,8 @@ export default function BrandeoNotasModal({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          backgroundColor: 'var(--primary-light)'
+          backgroundColor: 'var(--primary-light)',
+          flexShrink: 0
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div style={{
@@ -102,8 +103,8 @@ export default function BrandeoNotasModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit}>
-          <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <form onSubmit={handleSubmit} className="modal-form">
+          <div className="modal-body-scroll" style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
             
             {/* Machine Information Card */}
             <div style={{
@@ -204,14 +205,14 @@ export default function BrandeoNotasModal({
           </div>
 
           {/* Footer Actions */}
-          <div style={{
-            padding: '14px 20px',
+          <div className="modal-footer-sticky" style={{
+            padding: '12px 20px',
             borderTop: '1px solid var(--border-color)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             backgroundColor: 'var(--bg-surface)',
-            borderRadius: '0 0 12px 12px',
+            flexShrink: 0,
             gap: '10px'
           }}>
             <div>

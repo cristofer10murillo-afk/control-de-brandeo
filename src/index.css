@@ -214,13 +214,15 @@ body {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(4px);
+  background-color: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
-  justify-content: center;
+  justifyContent: center;
   z-index: 9999;
   padding: 16px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   animation: fadeIn 0.2s ease-out;
 }
 
@@ -231,8 +233,64 @@ body {
   box-shadow: var(--shadow-xl);
   width: 100%;
   max-width: 560px;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  display: flex;
+  flex-direction: column;
+  margin: auto;
   overflow: hidden;
   animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.modal-body-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.modal-footer-sticky {
+  flex-shrink: 0;
+  border-top: 1px solid var(--border-color);
+  background-color: var(--bg-surface);
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justifyContent: flex-end;
+  gap: 10px;
+  z-index: 10;
+}
+
+@media (max-width: 640px) {
+  .modal-overlay {
+    padding: 8px 6px;
+  }
+  .modal-content {
+    max-height: calc(100vh - 12px);
+    max-height: calc(100dvh - 12px);
+    border-radius: 12px;
+  }
+  .modal-footer-sticky {
+    padding: 12px 14px;
+    flex-wrap: wrap;
+  }
+  .modal-footer-sticky button {
+    flex: 1;
+    min-height: 44px;
+    font-size: 0.88rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 }
 
 @keyframes fadeIn {

@@ -87,12 +87,13 @@ export default function ConfirmBrandeoModal({
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         {/* Modal Header */}
         <div style={{
-          padding: '16px 20px',
+          padding: '14px 18px',
           borderBottom: '1px solid var(--border-color)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          backgroundColor: 'var(--primary-light)'
+          backgroundColor: 'var(--primary-light)',
+          flexShrink: 0
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div style={{
@@ -120,8 +121,8 @@ export default function ConfirmBrandeoModal({
         </div>
 
         {/* Modal Form */}
-        <form onSubmit={handleSubmit}>
-          <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <form onSubmit={handleSubmit} className="modal-form" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+          <div className="modal-body-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
             
             {/* Equipment Summary Card */}
             <div style={{
@@ -370,19 +371,21 @@ export default function ConfirmBrandeoModal({
           </div>
 
           {/* Modal Footer */}
-          <div style={{
-            padding: '14px 20px',
+          <div className="modal-footer-sticky" style={{
+            padding: '12px 18px',
             borderTop: '1px solid var(--border-color)',
             display: 'flex',
             justifyContent: 'flex-end',
             gap: '10px',
-            backgroundColor: 'var(--bg-surface)'
+            backgroundColor: 'var(--bg-surface)',
+            flexShrink: 0
           }}>
             <button
               type="button"
               className="btn btn-outline"
               onClick={onClose}
               disabled={isSubmitting}
+              style={{ minHeight: '42px', minWidth: '90px', fontSize: '0.88rem' }}
             >
               Cancelar
             </button>
@@ -390,9 +393,19 @@ export default function ConfirmBrandeoModal({
               type="submit"
               className="btn btn-success"
               disabled={isSubmitting}
-              style={{ boxShadow: '0 2px 6px rgba(16, 185, 129, 0.3)' }}
+              style={{
+                minHeight: '42px',
+                minWidth: '180px',
+                fontSize: '0.88rem',
+                fontWeight: '800',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                boxShadow: '0 2px 6px rgba(16, 185, 129, 0.3)'
+              }}
             >
-              <Check size={16} />
+              <Check size={16} strokeWidth={3} />
               <span>{isSubmitting ? 'Guardando...' : 'Confirmar Brandeo Realizado'}</span>
             </button>
           </div>
